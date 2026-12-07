@@ -1,0 +1,7 @@
+# Public showcase only. Keep firmware, credentials, logs and build files out.
+*
+!README.md
+!.gitignore
+!assets/
+assets/*
+!assets/wechat-hdy6116.png
