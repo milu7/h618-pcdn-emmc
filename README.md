@@ -1,6 +1,6 @@
-# H618 PCDN 盒子刷机 · G2M212 eMMC 适配 · 纯净镜像制作
+# H618 PCDN 盒子刷机 · 多型号 eMMC 适配 · 纯净镜像制作
 
-**为 H618 PCDN 盒子制作适配硬件的纯净 Armbian / Debian 镜像，优先提供线刷方案。**
+**为 H618 PCDN 盒子适配不同 eMMC，制作纯净 Armbian / Debian 镜像，优先提供线刷方案。**
 
 微信联系：**`hdy6116`**  
 本仓库用于展示适配能力和实机验证情况，**不公开提供镜像下载，也不上传镜像包**。获取适配镜像、咨询刷机或沟通定制需求，请通过微信联系。
@@ -8,7 +8,7 @@
 ## 可以提供什么
 
 - **H618 PCDN 盒子刷机适配**：按实际板型、内存和 eMMC 型号确认方案。
-- **G2M212 eMMC 适配**：针对启动失败、MMC 超时、I/O error、EXT4 只读等问题，结合启动日志排查驱动与时序配置。
+- **多型号 eMMC 适配**：根据芯片身份、板型和实测表现调整传输模式及驱动，不把单一型号的参数直接套用到其他 eMMC。
 - **内核编译与驱动调整**：围绕硬件实际表现调整 MMC 传输模式、DMA 和命令处理路径，并进行实机验证。
 - **纯净镜像制作与封装**：制作适配板型的 Armbian / Debian 线刷镜像，处理首启扩容、基础网络和 SSH 等系统功能。
 - **镜像交付与验证**：提供清晰版本命名和校验文件，检查首启、文件系统、读写与重启表现。
@@ -23,7 +23,24 @@
 
 需要安装什么、启用哪些服务，可在沟通时说明；不默认塞入一堆用不到的软件。
 
-## 已完成的实机案例：H618 + G2M212
+## eMMC 型号适配记录
+
+下表记录已接触型号的识别信息和验证结论。相同型号在不同板型、批次或设备树配置上的表现可能不同，刷写前需核对实物并验证。
+
+| 型号 | 实测身份与容量 | 适配及验证结论 |
+|---|---|---|
+| **PG128G** | MID `0x6e` / OEM `0x01ff`，绿板；116.5 GiB；`DEVICE_TYPE 0x57`（HS、HS200、HS400） | 手动 CMD12 + HS200 稳定，读速 109–110 MB/s，写速 24–40 MB/s 且有波动；`badblocks` 检查 0 坏块。CID 不稳定，设备身份使用 SoC SID 辨识。 |
+| **UY7CS0** | MID `0x8f`，黑板，CID 日期 2020-05；117 GiB；MMC 5.1，`DEVICE_TYPE 0x57` | v1.9 HS200 实测表现较好，读速 102–108 MB/s、写速 70–87 MB/s。4 台样机各完成 3 轮冷启动，均通过；其他样机仍待验证。 |
+| **G2M212** | Micron，MID `0x13` / OID `0x014E`，MDT 2023-11；116.47 GiB | v1.9 HS200 首次启动扩容时出现 MMC I/O 错误；手动 CMD12 补丁对该型号有害。v1.10-r1_TEST 改用硬件自动 CMD12 + HS52 后通过下方所列样机验证。 |
+| **AT3SGD** | 老批次；容量未记录 | 在该批次设备上，厂商镜像以 HS400 正常运行。 |
+
+PG128G 是 CID 中读取到的名称，尚不能据此确认其厂商型号。
+
+G2M212 的 MDT 日期及维修记录与 2023–2024 年部分入门手机用料线索相符（包括荣耀 X7a、vivo Y17s、OPPO A18）；拆机来源目前仍是推测，不能仅凭这些线索确认具体来源。
+
+以上记录不代表所有 H618 板型或同型号 eMMC 都可直接通刷；遇到未记录的型号，需要先核对芯片身份、板型和启动配置，再制定适配方案。
+
+### G2M212 样机验证详情
 
 验证日期：**2026 年 12 月 7 日**。以下为一台 **H618 PCDN 黑板、4GB 内存、标称 128GB G2M212 eMMC** 样机的实际验证记录。
 
@@ -38,7 +55,7 @@
 | 系统检查 | 测试前后失败服务为 0，MMC 错误计数为 0 |
 | 重启检查 | 完成一次正常重启，重启前落盘的 4MiB 数据校验一致 |
 
-这说明已经具备 **H618 PCDN 盒子、G2M212 eMMC 的实际适配、镜像制作和验证经验**。以上结果仅代表该样机和本次测试，不承诺所有 H618 板型或同型号 eMMC 都可直接通刷；断电冷启动和长期运行仍需按交付设备继续验证。
+这说明已经具备 **H618 PCDN 盒子、多型号 eMMC 适配、镜像制作和验证经验**。上方 G2M212 结果仅代表该样机和本次测试；这台样机的断电冷启动和长期运行仍需继续验证。
 
 ## 联系前准备这些信息，沟通更快
 
@@ -47,7 +64,7 @@
 3. 当前系统、准备刷入的系统，以及希望实现的用途。
 4. 如有异常，提供清晰报错照片或相关启动日志。
 
-可用于交流的方向包括：**H618 PCDN 盒子改 Linux、G2M212 eMMC 刷机、Armbian / Debian 适配、纯净线刷镜像制作和内核定制**。具体可行性以硬件信息和实测为准。
+可用于交流的方向包括：**H618 PCDN 盒子改 Linux、不同型号 eMMC 刷机适配、Armbian / Debian 适配、纯净线刷镜像制作和内核定制**。具体可行性以硬件信息和实测为准。
 
 ## 微信联系
 
@@ -59,6 +76,6 @@
 
 ---
 
-**Keywords:** H618 · PCDN · G2M212 · eMMC · Allwinner · Armbian · Debian · Linux · 盒子刷机 · 线刷 · 纯净镜像 · 内核适配 · 镜像制作
+**Keywords:** H618 · PCDN · eMMC · PG128G · UY7CS0 · G2M212 · AT3SGD · Allwinner · Armbian · Debian · Linux · 盒子刷机 · 线刷 · 纯净镜像 · 内核适配 · 镜像制作
 
-**English:** Hardware-specific H618 PCDN box adaptation, G2M212 eMMC compatibility work, and clean Armbian / Debian firmware image preparation. Firmware images are not distributed in this repository. Contact via WeChat: **hdy6116**.
+**English:** Hardware-specific H618 PCDN box adaptation across multiple eMMC models, including PG128G, UY7CS0, G2M212 and AT3SGD. Clean Armbian / Debian firmware image preparation. Firmware images are not distributed in this repository. Contact via WeChat: **hdy6116**.
